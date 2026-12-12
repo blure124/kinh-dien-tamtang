@@ -1,0 +1,870 @@
+---
+// src/components/PaliTools.astro
+---
+<!-- NÚT NỔI ĐỐI CHIẾU PALI (Trang Tiếng Việt) / TRA TỪ ĐIỂN PALI (Trang Tiếng Pali) -->
+<button
+  id="btn-pali-quick-action"
+  class="hidden fixed bottom-20 left-4 md:bottom-24 md:left-8 z-40 bg-emerald-600 text-white p-3 rounded-full shadow-xl hover:bg-emerald-700 transition-all flex items-center justify-center border-2 border-white active:scale-95"
+  title="Tra cứu Pāli"
+>
+  <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+  </svg>
+  <span id="btn-pali-quick-text" class="hidden md:inline ml-2 text-sm font-medium">Tra Pāli</span>
+</button>
+
+<!-- MODAL 1: TỪ ĐIỂN PALI - ANH - VIỆT -->
+<div id="pali-dict-modal" class="hidden fixed inset-0 z-[110] bg-black/55 backdrop-blur-sm flex items-center justify-center p-3 md:p-4">
+  <div id="pali-dict-card" class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden transform transition-all">
+    <!-- Header -->
+    <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-emerald-50/70">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">🪷</span>
+        <h3 class="font-bold text-gray-800 text-base md:text-lg">Từ điển Pāli – Anh – Việt</h3>
+      </div>
+      <button id="btn-close-pali-dict" class="text-gray-500 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition font-bold">✕</button>
+    </div>
+
+    <!-- Thanh tìm kiếm & Ký tự Pali -->
+    <div class="p-4 border-b border-gray-100 bg-gray-50/60 space-y-2.5">
+      <form id="pali-dict-form" class="flex gap-2">
+        <input
+          type="text"
+          id="pali-dict-input"
+          class="flex-1 px-3.5 py-2.5 bg-white border border-gray-300 rounded-xl text-sm md:text-base text-gray-800 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+          placeholder="Nhập từ Pāli (VD: dhamma, bhagavantaṁ, sati)..."
+          autocomplete="off"
+        />
+        <button type="submit" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition shrink-0">
+          Tra từ
+        </button>
+      </form>
+      <div class="flex flex-wrap items-center gap-1 text-xs">
+        <span class="text-gray-500 mr-1">Ký tự Pāli:</span>
+        {['ā', 'ī', 'ū', 'ṅ', 'ñ', 'ṭ', 'ḍ', 'ṇ', 'ḷ', 'ṁ'].map(ch => (
+          <button type="button" class="pali-char-btn px-2 py-0.5 bg-white border border-gray-200 rounded hover:bg-emerald-50 hover:border-emerald-400 text-gray-700 font-medium transition" data-char={ch}>{ch}</button>
+        ))}
+      </div>
+    </div>
+
+    <!-- Kết quả tra từ -->
+    <div id="pali-dict-body" class="p-5 overflow-y-auto custom-scrollbar space-y-4 flex-1 text-sm">
+      <p class="text-gray-400 italic text-center py-6">Nhấp đúp vào bất kỳ từ Pāli nào trên trang hoặc nhập từ vào ô phía trên.</p>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 2: TRA CỨU NGƯỢC ĐOẠN KINH PALI TƯƠNG ỨNG (CHO BẢN TIẾNG VIỆT) -->
+<div id="pali-reverse-modal" class="hidden fixed inset-0 z-[105] bg-black/55 backdrop-blur-sm flex items-center justify-center p-3 md:p-4">
+  <div id="pali-reverse-card" class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+    <!-- Header -->
+    <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-indigo-50/70">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">📜</span>
+        <div>
+          <h3 class="font-bold text-gray-800 text-base md:text-lg leading-tight">Đối chiếu đoạn kinh Pāli tương ứng</h3>
+          <p class="text-[11px] text-gray-500">Bấm vào bất kỳ từ Pāli nào bên dưới để tra từ điển Pāli–Anh–Việt</p>
+        </div>
+      </div>
+      <button id="btn-close-pali-reverse" class="text-gray-500 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition font-bold">✕</button>
+    </div>
+
+    <!-- Nội dung đối chiếu -->
+    <div id="pali-reverse-body" class="p-5 overflow-y-auto custom-scrollbar space-y-4 flex-1">
+      <div id="pali-reverse-viet-box" class="bg-indigo-50/50 border-l-4 border-indigo-400 p-3.5 rounded-r-xl">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 block mb-1">Đoạn Tiếng Việt đã chọn</span>
+        <p id="pali-reverse-viet-text" class="text-sm text-gray-800 leading-relaxed line-clamp-4"></p>
+      </div>
+
+      <div id="pali-reverse-results" class="space-y-3">
+        <div class="text-center py-8 text-indigo-600 animate-pulse font-medium text-sm">⏳ Đang tìm đoạn kinh Pāli tương ứng...</div>
+      </div>
+    </div>
+
+    <!-- Footer điều hướng đoạn trước / sau & Mở toàn bài -->
+    <div id="pali-reverse-footer" class="px-5 py-3 border-t border-gray-100 bg-gray-50 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <button id="btn-pali-prev" type="button" class="px-3 py-1.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 text-xs font-medium rounded-lg transition">⬆ Xem thêm đoạn trước</button>
+        <button id="btn-pali-next" type="button" class="px-3 py-1.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 text-xs font-medium rounded-lg transition">⬇ Xem thêm đoạn sau</button>
+      </div>
+      <a id="link-open-full-pali" href="#" target="_blank" rel="noopener" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition inline-flex items-center gap-1.5">
+        <span>Mở toàn bộ bản Pāli</span>
+        <span>↗</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .pali-align-mode-active p,
+  .pali-align-mode-active blockquote,
+  .pali-align-mode-active li {
+    transition: background-color 0.2s ease, outline 0.2s ease;
+    border-radius: 6px;
+  }
+  .pali-align-mode-active p:hover,
+  .pali-align-mode-active blockquote:hover,
+  .pali-align-mode-active li:hover {
+    background-color: #ecfdf5;
+    outline: 2px dashed #10b981;
+    outline-offset: 4px;
+    cursor: pointer;
+  }
+  html.theme-dark .pali-align-mode-active p:hover,
+  html.theme-dark .pali-align-mode-active blockquote:hover,
+  html.theme-dark .pali-align-mode-active li:hover {
+    background-color: #064e3b !important;
+    outline: 2px dashed #34d399 !important;
+    color: #fff !important;
+  }
+
+  .pali-clickable-word {
+    cursor: pointer;
+    border-radius: 3px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    padding: 0 1px;
+  }
+  .pali-clickable-word:hover {
+    background-color: #d1fae5;
+    color: #065f46;
+  }
+  html.theme-dark .pali-clickable-word:hover {
+    background-color: #065f46;
+    color: #ecfdf5;
+  }
+
+  /* Dark & Sepia theme support for modals */
+  html.theme-dark #pali-dict-card,
+  html.theme-dark #pali-reverse-card {
+    background-color: #1e1e1e;
+    border-color: #333;
+    color: #e5e5e5;
+  }
+  html.theme-dark #pali-dict-card input {
+    background-color: #2a2a2a;
+    border-color: #444;
+    color: #f5f5f5;
+  }
+  html.theme-dark .pali-modal-surface {
+    background-color: #262626 !important;
+    border-color: #383838 !important;
+    color: #e5e5e5 !important;
+  }
+  html.theme-sepia #pali-dict-card,
+  html.theme-sepia #pali-reverse-card {
+    background-color: #fdf6e3;
+    border-color: #e8dcc4;
+  }
+</style>
+
+<script>
+  (function () {
+    const article = document.querySelector('article.prose');
+    if (!article) return;
+
+    const lang = article.getAttribute('data-lang') || 'other';
+    const paliUrl = article.getAttribute('data-pali-url') || '';
+
+    const btnQuick = document.getElementById('btn-pali-quick-action');
+    const btnQuickText = document.getElementById('btn-pali-quick-text');
+
+    // =========================================================
+    // PHẦN 1: TỪ ĐIỂN PALI - ANH - VIỆT
+    // =========================================================
+    const dictModal = document.getElementById('pali-dict-modal');
+    const btnCloseDict = document.getElementById('btn-close-pali-dict');
+    const dictForm = document.getElementById('pali-dict-form');
+    const dictInput = document.getElementById('pali-dict-input');
+    const dictBody = document.getElementById('pali-dict-body');
+
+    let localGlossary = null;
+    const dictCache = new Map();
+
+    const POS_VI_MAP = {
+      'masc.': 'Danh từ (giống đực)',
+      'fem.': 'Danh từ (giống cái)',
+      'nt.': 'Danh từ (trung tính)',
+      'adj.': 'Tính từ',
+      'ind.': 'Bất biến từ',
+      'pr.': 'Động từ (hiện tại)',
+      'aor.': 'Động từ (quá khứ)',
+      'opt.': 'Động từ (khả năng)',
+      'imp.': 'Động từ (mệnh lệnh)',
+      'fut.': 'Động từ (tương lai)',
+      'pp.': 'Quá khứ phân từ',
+      'prp.': 'Hiện tại phân từ',
+      'fpp.': 'Tương lai phân từ',
+      'ger.': 'Danh động từ',
+      'inf.': 'Động từ nguyên mẫu',
+      'pron.': 'Đại từ',
+      'card.': 'Số đếm',
+      'ord.': 'Số thứ tự',
+      'sandhi.': 'Liên âm (Sandhi)',
+      'grammar.': 'Phân tích ngữ pháp',
+      'prefix.': 'Tiền tố',
+      'suffix.': 'Hậu tố',
+      'root.': 'Căn từ (Dhātu)'
+    };
+
+    function formatPosVi(pos) {
+      if (!pos) return '';
+      const lower = pos.toLowerCase().trim();
+      return POS_VI_MAP[lower] ? `${pos} (${POS_VI_MAP[lower]})` : pos;
+    }
+
+    function cleanPaliWord(raw) {
+      return (raw || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^[“"‘'(`\[—\-,.;:!?0-9]+|[”"’')`\]—\-,.;:!?0-9]+$/g, '');
+    }
+
+    async function ensureGlossary() {
+      if (localGlossary) return localGlossary;
+      try {
+        const res = await fetch('/data/pali-vi-glossary.json');
+        if (res.ok) {
+          localGlossary = await res.json();
+          return localGlossary;
+        }
+      } catch (e) {}
+      localGlossary = {};
+      return localGlossary;
+    }
+
+    function findInLocalGlossary(word, glossary) {
+      if (!word || !glossary) return [];
+      const variants = new Set([
+        word,
+        word.replace(/ṃ/g, 'ṁ'),
+        word.replace(/ṁ/g, 'ṃ')
+      ]);
+
+      // Tách hậu tố biến cách / chia động từ phổ biến để tìm từ gốc
+      const suffixes = [
+        'ānaṁ', 'īnaṁ', 'ūnaṁ', 'ehi', 'ebhi', 'esu', 'āsu', 'īsu', 'ūsu',
+        'assa', 'āya', 'ena', 'smiṁ', 'mhi', 'smā', 'mhā', 'āni', 'īni', 'ūni',
+        'anti', 'enti', 'onti', 'itvā', 'tvā', 'ti', 'si', 'mi', 'ma', 'tha',
+        'aṁ', 'iṁ', 'uṁ', 'to', 'o', 'ā', 'e', 'i', 'ī', 'u', 'ū', 'ṁ', 'ṃ'
+      ];
+
+      for (const v of Array.from(variants)) {
+        for (const suf of suffixes) {
+          if (v.length > suf.length + 2 && v.endsWith(suf)) {
+            const stem = v.slice(0, -suf.length);
+            variants.add(stem);
+            variants.add(stem + 'a');
+            variants.add(stem + 'ā');
+            variants.add(stem + 'i');
+            variants.add(stem + 'u');
+          }
+        }
+      }
+
+      const matches = [];
+      const seenKeys = new Set();
+      for (const candidate of variants) {
+        if (glossary[candidate] && !seenKeys.has(candidate)) {
+          seenKeys.add(candidate);
+          matches.push({ key: candidate, ...glossary[candidate], isExact: candidate === word });
+        }
+      }
+      return matches.slice(0, 4);
+    }
+
+    function escapeHtml(str) {
+      return (str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function lookupPaliWord(rawWord) {
+      const word = cleanPaliWord(rawWord);
+      if (!word || word.length < 1) return;
+
+      dictModal.classList.remove('hidden');
+      dictInput.value = word;
+
+      const glossary = await ensureGlossary();
+      const localMatches = findInLocalGlossary(word, glossary);
+
+      const renderResults = (apiData, isLoadingApi) => {
+        let html = '';
+
+        // 1. Kết quả tức thì từ Từ điển Pāli-Việt nội bộ
+        if (localMatches.length > 0) {
+          html += `<div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">🇻🇳 Từ điển Pāli – Việt (Tức thì)</span>
+            </div>`;
+          localMatches.forEach(m => {
+            html += `
+              <div class="pali-modal-surface p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40">
+                <div class="flex items-baseline gap-2 mb-1">
+                  <span class="font-bold text-base text-emerald-800">${escapeHtml(m.key)}</span>
+                  ${m.pos ? `<span class="text-xs px-2 py-0.5 rounded bg-white border border-emerald-200 text-emerald-700">${escapeHtml(m.pos)}</span>` : ''}
+                  ${!m.isExact ? `<span class="text-[11px] text-gray-500 italic">(từ gốc gần nhất)</span>` : ''}
+                </div>
+                <p class="text-gray-800 font-semibold leading-relaxed">🇻🇳 ${escapeHtml(m.vi)}</p>
+                <p class="text-gray-600 text-xs mt-1">🇬🇧 ${escapeHtml(m.en)}</p>
+              </div>
+            `;
+          });
+          html += `</div>`;
+        }
+
+        // 2. Kết quả từ DPD / SuttaCentral API
+        if (isLoadingApi) {
+          html += `
+            <div class="py-5 text-center text-emerald-600 text-xs font-medium animate-pulse">
+              ⏳ Đang tra cứu chi tiết ngữ pháp & nghĩa mở rộng (DPD / SuttaCentral)...
+            </div>
+          `;
+        } else if (apiData && apiData.entries && apiData.entries.length > 0) {
+          html += `<div class="space-y-2.5 pt-2 border-t border-gray-100">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-200">📚 ${escapeHtml(apiData.source)}</span>
+            </div>`;
+          apiData.entries.forEach(ent => {
+            const isGram = ent.is_grammar;
+            html += `
+              <div class="pali-modal-surface p-3.5 rounded-xl border ${isGram ? 'border-amber-200 bg-amber-50/40' : 'border-gray-200 bg-gray-50/60'}">
+                <div class="flex flex-wrap items-baseline gap-2 mb-1">
+                  <span class="font-bold text-base ${isGram ? 'text-amber-800' : 'text-indigo-800'}">${escapeHtml(ent.headword || word)}</span>
+                  ${ent.pos ? `<span class="text-xs px-2 py-0.5 rounded bg-white border border-gray-200 text-gray-600">${escapeHtml(formatPosVi(ent.pos))}</span>` : ''}
+                </div>
+                ${ent.meaning_vi ? `<p class="text-gray-900 font-semibold leading-relaxed mb-1">🇻🇳 ${escapeHtml(ent.meaning_vi)}</p>` : ''}
+                ${ent.meaning_en ? `<p class="text-gray-700 text-xs leading-relaxed">🇬🇧 ${escapeHtml(ent.meaning_en)}${ent.extra_en ? ` <span class="text-gray-500">(${escapeHtml(ent.extra_en)})</span>` : ''}</p>` : ''}
+              </div>
+            `;
+          });
+          html += `</div>`;
+        } else if (localMatches.length === 0) {
+          html += `
+            <div class="text-center py-6 space-y-2">
+              <p class="text-gray-500">Không tìm thấy từ <strong>"${escapeHtml(word)}"</strong> trong từ điển.</p>
+              <p class="text-xs text-gray-400">Gợi ý: Nếu đây là từ ghép (sandhi/samāsa) dài, hãy thử tra từng thành phần ngắn hơn.</p>
+            </div>
+          `;
+        }
+
+        dictBody.innerHTML = html;
+      };
+
+      // Render tầng offline trước
+      if (dictCache.has(word)) {
+        renderResults(dictCache.get(word), false);
+        return;
+      }
+
+      renderResults(null, true);
+
+      try {
+        const res = await fetch(`/api/pali-dict?q=${encodeURIComponent(word)}`);
+        if (res.ok) {
+          const data = await res.json();
+          dictCache.set(word, data);
+          renderResults(data, false);
+        } else {
+          renderResults(null, false);
+        }
+      } catch (e) {
+        renderResults(null, false);
+      }
+    }
+
+    if (btnCloseDict) btnCloseDict.addEventListener('click', () => dictModal.classList.add('hidden'));
+    if (dictModal) {
+      dictModal.addEventListener('click', (e) => {
+        if (e.target === dictModal) dictModal.classList.add('hidden');
+      });
+    }
+    if (dictForm) {
+      dictForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        lookupPaliWord(dictInput.value);
+      });
+    }
+    document.querySelectorAll('.pali-char-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ch = btn.getAttribute('data-char') || '';
+        const start = dictInput.selectionStart || dictInput.value.length;
+        const end = dictInput.selectionEnd || dictInput.value.length;
+        dictInput.value = dictInput.value.slice(0, start) + ch + dictInput.value.slice(end);
+        dictInput.focus();
+        dictInput.setSelectionRange(start + ch.length, start + ch.length);
+      });
+    });
+
+    // Double-click bất kỳ từ nào trên trang Pāli để tra ngay
+    if (lang === 'pali') {
+      article.addEventListener('dblclick', (e) => {
+        // Bỏ qua nếu nhấp vào mã đoạn kiểu dn1:1.1.1
+        const sel = window.getSelection();
+        const text = (sel ? sel.toString() : '').trim();
+        if (!text || text.includes(':')) return;
+        const firstWord = text.split(/\s+/)[0];
+        if (firstWord && /[a-zA-Zāīūṅñṭḍṇḷṁṃ]/i.test(firstWord)) {
+          lookupPaliWord(firstWord);
+        }
+      });
+    }
+
+    // =========================================================
+    // PHẦN 2: TRA CỨU NGƯỢC ĐOẠN KINH PALI (CHO BẢN TIẾNG VIỆT)
+    // =========================================================
+    const reverseModal = document.getElementById('pali-reverse-modal');
+    const btnCloseReverse = document.getElementById('btn-close-pali-reverse');
+    const reverseVietText = document.getElementById('pali-reverse-viet-text');
+    const reverseResults = document.getElementById('pali-reverse-results');
+    const btnPaliPrev = document.getElementById('btn-pali-prev');
+    const btnPaliNext = document.getElementById('btn-pali-next');
+    const linkOpenFullPali = document.getElementById('link-open-full-pali');
+
+    let cachedPaliSegments = null;
+    let currentRangeStart = 0;
+    let currentRangeEnd = 0;
+    let isAlignMode = false;
+
+    function stripDiacritics(str) {
+      return (str || '')
+        .toLowerCase()
+        .replace(/đ/g, 'd')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    // Từ điển ánh xạ cụm từ / thuật ngữ Việt -> gốc từ Pāli để tăng độ chính xác đối chiếu
+    const VIET_TO_PALI_HINTS = [
+      ['nhu vay toi nghe', ['evam', 'sutam']],
+      ['mot thoi', ['ekam', 'samayam']],
+      ['the ton', ['bhagav']],
+      ['ty-kheo', ['bhikkh']],
+      ['ty kheo', ['bhikkh']],
+      ['ty-kheo-ni', ['bhikkhun']],
+      ['ty kheo ni', ['bhikkhun']],
+      ['ba-la-mon', ['brahman']],
+      ['ba la mon', ['brahman']],
+      ['sa-mon', ['saman']],
+      ['du si', ['paribbajak']],
+      ['vi thien', ['devat']],
+      ['chu thien', ['dev']],
+      ['pham thien', ['brahm']],
+      ['gia chu', ['gahapat']],
+      ['cu si', ['upasak']],
+      ['niet-ban', ['nibban']],
+      ['niet ban', ['nibban']],
+      ['boc luu', ['ogh']],
+      ['dia dai', ['pathav']],
+      ['thuy dai', ['apo']],
+      ['hoa dai', ['tejo']],
+      ['phong dai', ['vay']],
+      ['vo thuong', ['anicc']],
+      ['vo nga', ['anatt']],
+      ['dau kho', ['dukkh']],
+      ['chanh niem', ['sat']],
+      ['niem xu', ['satipatthan']],
+      ['bat chanh dao', ['atthangik', 'magg']],
+      ['tu dieu de', ['ariyasacc']],
+      ['ngu uan', ['khandh']],
+      ['duyen khoi', ['paticcasamuppad']],
+      ['vo minh', ['avijj']],
+      ['khat ai', ['tanh']],
+      ['chap thu', ['upadan']],
+      ['tam thuc', ['vinnan']],
+      ['danh sac', ['namarup']],
+      ['luc nhap', ['salayatan']],
+      ['cam tho', ['vedan']],
+      ['tri giac', ['sann']],
+      ['tu duy', ['sankapp']],
+      ['tinh tan', ['vayam', 'viriy']],
+      ['tri tue', ['pann']],
+      ['gioi luat', ['sil', 'vinay']],
+      ['thien dinh', ['samadh', 'jhan']],
+      ['giai thoat', ['vimutt']],
+      ['lau hoac', ['asav']],
+      ['phien nao', ['kiles']],
+      ['tham ai', ['rag', 'lobh']],
+      ['san han', ['dos', 'byapad']],
+      ['si me', ['moh']],
+      ['long tu', ['mett']],
+      ['long bi', ['karun']],
+      ['hoan hy', ['mudit', 'pit']],
+      ['xa ly', ['upekkh']],
+      ['bach the ton', ['bhante']],
+      ['nay hien gia', ['avuso']],
+      ['nay cac ty-kheo', ['bhikkhave']],
+      ['huy bang', ['avann']],
+      ['tan than', ['vann']],
+      ['ky dieu', ['acchariy']],
+      ['hy huu', ['abbhut']],
+      ['xa-ve', ['savatth']],
+      ['vuong xa', ['rajagah']],
+      ['ty-xa-ly', ['vesal']],
+      ['ba-la-nai', ['baranas']],
+      ['cap co doc', ['anathapindik']],
+      ['thang lam', ['jetavan']],
+      ['ky vien', ['jetavan']],
+      ['a-la-han', ['arahant']],
+      ['nhu lai', ['tathagat']],
+      ['chanh dang giac', ['sammasambuddh']],
+      ['du luu', ['sotapann']],
+      ['nhat lai', ['sakadagam']],
+      ['bat lai', ['anagam']],
+      ['bo-tat', ['bodhisatt']],
+      ['khong dung lai', ['appatitth']],
+      ['khong buoc toi', ['anayuh']],
+      ['chim xuong', ['samsid']],
+      ['troi giat', ['nibbuyh']],
+      ['pham phu', ['puthujjan']],
+      ['dung day', ['paccutthit']],
+      ['ngoi hop', ['sannisinn']],
+      ['dinh le', ['abhivadetv']],
+      ['dung mot ben', ['ekamantam', 'atthas']],
+      ['ngoi mot ben', ['ekamantam', 'nisid']],
+      ['bien mat', ['antaradhay']],
+      ['tinh xa', ['aram']],
+      ['vuon', ['aram']],
+      ['phap mon', ['pariyay']],
+      ['con duong', ['magg', 'patipad']],
+      ['the gian', ['lok']],
+      ['chung sanh', ['satt']],
+      ['chung sinh', ['satt']],
+      ['phap', ['dhamm']],
+      ['tang', ['sangh']],
+      ['phat', ['buddh']]
+    ];
+
+    async function loadPaliSegments() {
+      if (cachedPaliSegments) return cachedPaliSegments;
+      if (!paliUrl) return [];
+
+      const res = await fetch(encodeURI(paliUrl));
+      if (!res.ok) throw new Error('Không tải được bản Pāli');
+      const html = await res.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const paliArticle = doc.querySelector('article.prose');
+      if (!paliArticle) return [];
+
+      const nodes = Array.from(paliArticle.querySelectorAll('p, h2, h3, h4, blockquote, li'));
+      const segs = [];
+      nodes.forEach((node) => {
+        const rawText = (node.textContent || '').trim();
+        if (!rawText || rawText.startsWith('Nguồn:')) return;
+        const segId = node.getAttribute('data-seg') || '';
+        const cleanBody = segId && rawText.startsWith(segId)
+          ? rawText.slice(segId.length).trim()
+          : rawText;
+        segs.push({
+          index: segs.length,
+          segId,
+          rawText,
+          cleanBody,
+          normText: stripDiacritics(cleanBody)
+        });
+      });
+      cachedPaliSegments = segs;
+      return segs;
+    }
+
+    function getVietContentBlocks() {
+      const nodes = Array.from(article.querySelectorAll('p, blockquote, li, h2, h3, h4'));
+      return nodes.filter(el => {
+        if (el.closest('#toc-mobile-wrapper') || el.closest('#pali-page-banner')) return false;
+        const txt = (el.textContent || '').trim();
+        if (!txt || txt.startsWith('Nguồn:')) return false;
+        return true;
+      });
+    }
+
+    function findBestPaliRange(vietText, vietIndex, totalVietBlocks, paliSegs) {
+      if (!paliSegs || paliSegs.length === 0) return { start: 0, end: 0 };
+
+      const normViet = stripDiacritics(vietText);
+
+      // 1. Trích từ khóa Pāli gợi ý từ cụm từ Việt
+      const paliHints = [];
+      for (const [viPhrase, stems] of VIET_TO_PALI_HINTS) {
+        if (normViet.includes(viPhrase)) {
+          paliHints.push(...stems);
+        }
+      }
+
+      // 2. Trích tên riêng / từ Pāli viết trực tiếp trong bản Việt (VD: Sāvatthi, Rājagaha, Suppiya...)
+      const rawWords = (vietText.match(/[A-Za-zÀ-ỹāīūṅñṭḍṇḷṁṃĀĪŪṄÑṬḌṆḶṀṂàáâãèéêìíòóôõùúý]+/g) || []);
+      const properNouns = [];
+      rawWords.forEach(w => {
+        if (/[āīūṅñṭḍṇḷṁṃĀĪŪṄÑṬḌṆḶṀṂ]/.test(w) || (w.length >= 5 && /^[A-Z]/.test(w))) {
+          const nw = stripDiacritics(w);
+          if (nw.length >= 4 && !['nhu', 'the', 'nay', 'mot', 'nguoi', 'chung', 'nhung', 'thanh', 'chuyen', 'khong'].includes(nw)) {
+            properNouns.push(nw.slice(0, Math.min(nw.length, 7)));
+          }
+        }
+      });
+
+      // 3. Số SC (nếu có)
+      const scMatch = vietText.match(/\bSC\s+(\d+)\b/i);
+      const scNum = scMatch ? parseInt(scMatch[1], 10) : null;
+
+      const vietRatio = totalVietBlocks > 1 ? vietIndex / (totalVietBlocks - 1) : 0;
+      const expectedIdx = vietRatio * (paliSegs.length - 1);
+
+      let bestIdx = Math.round(expectedIdx);
+      let bestScore = -1;
+
+      paliSegs.forEach((seg, idx) => {
+        const paliRatio = paliSegs.length > 1 ? idx / (paliSegs.length - 1) : 0;
+        const posDist = Math.abs(paliRatio - vietRatio);
+        let score = (1 - posDist) * 3.0; // Trọng số vị trí tương đối
+
+        // Cộng điểm khớp thuật ngữ Phật học
+        let hintHits = 0;
+        for (const h of paliHints) {
+          if (seg.normText.includes(h)) hintHits++;
+        }
+        score += Math.min(hintHits, 5) * 1.5;
+
+        // Cộng điểm khớp tên riêng Pāli
+        let nounHits = 0;
+        for (const pn of properNouns) {
+          if (seg.normText.includes(pn)) nounHits++;
+        }
+        score += Math.min(nounHits, 4) * 2.5;
+
+        // Cộng điểm nhẹ nếu số SC gần khớp số đoạn trong segId (VD: mn1:3.x)
+        if (scNum !== null && seg.segId) {
+          const m = seg.segId.match(/:(\d+)\./);
+          if (m && Math.abs(parseInt(m[1], 10) - scNum) <= 2) {
+            score += 1.2;
+          }
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = idx;
+        }
+      });
+
+      // Ước lượng độ rộng đoạn Pāli tương ứng dựa trên độ dài đoạn tiếng Việt
+      const avgPaliLen = Math.max(
+        40,
+        paliSegs.reduce((acc, s) => acc + s.cleanBody.length, 0) / paliSegs.length
+      );
+      const estCount = Math.max(1, Math.min(6, Math.round(vietText.length / (avgPaliLen * 1.15))));
+
+      const start = Math.max(0, bestIdx);
+      const end = Math.min(paliSegs.length - 1, start + estCount - 1);
+      return { start, end };
+    }
+
+    function makePaliWordsClickable(text) {
+      // Tách từ Pāli giữ nguyên dấu câu để gắn sự kiện click tra từ điển
+      return text.split(/(\s+)/).map(token => {
+        if (/^\s+$/.test(token)) return token;
+        const cleaned = cleanPaliWord(token);
+        if (cleaned && /[a-zA-Zāīūṅñṭḍṇḷṁṃ]/i.test(cleaned)) {
+          return `<span class="pali-clickable-word" data-word="${escapeHtml(cleaned)}" title="Nhấp để tra từ '${escapeHtml(cleaned)}'">${escapeHtml(token)}</span>`;
+        }
+        return escapeHtml(token);
+      }).join('');
+    }
+
+    function renderReverseSegments() {
+      if (!cachedPaliSegments || cachedPaliSegments.length === 0) {
+        reverseResults.innerHTML = `<p class="text-gray-500 italic text-center py-6">Không tìm thấy nội dung Pāli tương ứng.</p>`;
+        return;
+      }
+
+      const slice = cachedPaliSegments.slice(currentRangeStart, currentRangeEnd + 1);
+      let html = '';
+      slice.forEach(seg => {
+        html += `
+          <div class="pali-modal-surface p-3.5 rounded-xl border border-gray-200 bg-gray-50/70 leading-relaxed">
+            ${seg.segId ? `<span class="inline-block text-[11px] font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded mr-2 mb-1">${escapeHtml(seg.segId)}</span>` : ''}
+            <span class="text-sm md:text-base text-gray-800">${makePaliWordsClickable(seg.cleanBody)}</span>
+          </div>
+        `;
+      });
+
+      reverseResults.innerHTML = html;
+
+      // Gắn sự kiện click cho từng từ Pāli trong modal đối chiếu
+      reverseResults.querySelectorAll('.pali-clickable-word').forEach(el => {
+        el.addEventListener('click', () => {
+          const w = el.getAttribute('data-word');
+          if (w) lookupPaliWord(w);
+        });
+      });
+
+      const firstSeg = slice[0];
+      if (linkOpenFullPali && paliUrl) {
+        linkOpenFullPali.href = firstSeg && firstSeg.segId
+          ? `${encodeURI(paliUrl)}#seg-${encodeURIComponent(firstSeg.segId)}`
+          : encodeURI(paliUrl);
+      }
+
+      if (btnPaliPrev) btnPaliPrev.disabled = currentRangeStart <= 0;
+      if (btnPaliNext) btnPaliNext.disabled = currentRangeEnd >= cachedPaliSegments.length - 1;
+    }
+
+    async function openReverseLookup(vietText, vietEl) {
+      if (!paliUrl) return;
+      reverseVietText.textContent = vietText;
+      reverseModal.classList.remove('hidden');
+      reverseResults.innerHTML = `<div class="text-center py-8 text-indigo-600 animate-pulse font-medium text-sm">⏳ Đang tìm đoạn kinh Pāli tương ứng...</div>`;
+
+      try {
+        const paliSegs = await loadPaliSegments();
+        const vietBlocks = getVietContentBlocks();
+        let vIdx = vietEl ? vietBlocks.indexOf(vietEl) : -1;
+
+        if (vIdx === -1) {
+          const snippet = vietText.slice(0, 60);
+          vIdx = vietBlocks.findIndex(b => (b.textContent || '').includes(snippet));
+        }
+        if (vIdx === -1) vIdx = 0;
+
+        const range = findBestPaliRange(vietText, vIdx, vietBlocks.length, paliSegs);
+        currentRangeStart = range.start;
+        currentRangeEnd = range.end;
+        renderReverseSegments();
+      } catch (err) {
+        reverseResults.innerHTML = `<p class="text-red-500 text-center py-6 text-sm">Không thể tải bản Pāli (${escapeHtml(err.message)}).</p>`;
+      }
+    }
+
+    if (btnCloseReverse) btnCloseReverse.addEventListener('click', () => reverseModal.classList.add('hidden'));
+    if (reverseModal) {
+      reverseModal.addEventListener('click', (e) => {
+        if (e.target === reverseModal) reverseModal.classList.add('hidden');
+      });
+    }
+    if (btnPaliPrev) {
+      btnPaliPrev.addEventListener('click', () => {
+        if (currentRangeStart > 0) {
+          currentRangeStart = Math.max(0, currentRangeStart - 1);
+          renderReverseSegments();
+        }
+      });
+    }
+    if (btnPaliNext) {
+      btnPaliNext.addEventListener('click', () => {
+        if (cachedPaliSegments && currentRangeEnd < cachedPaliSegments.length - 1) {
+          currentRangeEnd = Math.min(cachedPaliSegments.length - 1, currentRangeEnd + 1);
+          renderReverseSegments();
+        }
+      });
+    }
+
+    // =========================================================
+    // PHẦN 3: TÍCH HỢP VÀO TOOLTIP BÔI ĐEN & NÚT NỔI
+    // =========================================================
+    const tooltip = document.getElementById('highlight-tooltip');
+    if (tooltip && (lang === 'pali' || (lang === 'viet' && paliUrl))) {
+      const divider = document.createElement('span');
+      divider.className = 'w-px h-4 bg-gray-700';
+
+      const actionBtn = document.createElement('button');
+      actionBtn.type = 'button';
+      actionBtn.id = 'btn-pali-tooltip-action';
+      actionBtn.className = 'px-3 py-1.5 rounded-full hover:bg-emerald-600 transition-all flex items-center gap-1.5 cursor-pointer text-emerald-300 hover:text-white';
+
+      if (lang === 'pali') {
+        actionBtn.innerHTML = `<span>📖</span><span>Tra Pāli–Anh–Việt</span>`;
+        actionBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sel = window.getSelection();
+          const text = (sel ? sel.toString() : '').trim();
+          tooltip.classList.add('hidden');
+          if (text) {
+            const firstWord = text.split(/\s+/)[0];
+            lookupPaliWord(firstWord);
+          }
+        });
+      } else {
+        actionBtn.innerHTML = `<span>🪷</span><span>Xem đoạn Pāli</span>`;
+        actionBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sel = window.getSelection();
+          const text = (sel ? sel.toString() : '').trim();
+          const anchorEl = sel && sel.anchorNode
+            ? (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode).closest('p, blockquote, li, h2, h3, h4')
+            : null;
+          tooltip.classList.add('hidden');
+          if (text) {
+            openReverseLookup(text, anchorEl);
+          }
+        });
+      }
+
+      tooltip.appendChild(divider);
+      tooltip.appendChild(actionBtn);
+    }
+
+    // Cấu hình nút nổi nhanh ở góc dưới trái
+    if (btnQuick && btnQuickText) {
+      if (lang === 'pali') {
+        btnQuick.classList.remove('hidden');
+        btnQuickText.textContent = 'Từ điển Pāli';
+        btnQuick.title = 'Mở từ điển Pāli – Anh – Việt';
+        btnQuick.addEventListener('click', () => {
+          dictModal.classList.remove('hidden');
+          setTimeout(() => dictInput && dictInput.focus(), 80);
+        });
+      } else if (lang === 'viet' && paliUrl) {
+        btnQuick.classList.remove('hidden');
+        btnQuickText.textContent = 'Đối chiếu Pāli';
+        btnQuick.title = 'Nhấp vào đoạn kinh để xem bản Pāli tương ứng';
+
+        const toggleAlignMode = () => {
+          isAlignMode = !isAlignMode;
+          if (isAlignMode) {
+            article.classList.add('pali-align-mode-active');
+            btnQuick.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+            btnQuick.classList.add('bg-amber-500', 'hover:bg-amber-600', 'animate-pulse');
+            btnQuickText.textContent = 'Hủy đối chiếu';
+
+            const tip = document.createElement('div');
+            tip.id = 'pali-align-tip';
+            tip.className = 'fixed top-20 inset-x-0 px-4 flex justify-center z-50 pointer-events-none';
+            tip.innerHTML = '<div class="bg-emerald-600 text-white px-5 py-2 rounded-full shadow-lg text-xs md:text-sm font-bold text-center max-w-full">🪷 Nhấp vào đoạn kinh Tiếng Việt để xem đoạn Pāli tương ứng</div>';
+            document.body.appendChild(tip);
+          } else {
+            article.classList.remove('pali-align-mode-active');
+            btnQuick.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+            btnQuick.classList.remove('bg-amber-500', 'hover:bg-amber-600', 'animate-pulse');
+            btnQuickText.textContent = 'Đối chiếu Pāli';
+            const tip = document.getElementById('pali-align-tip');
+            if (tip) tip.remove();
+          }
+        };
+
+        btnQuick.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleAlignMode();
+        });
+
+        // Cũng hỗ trợ nút ở banner đầu bài kinh nếu có
+        const bannerBtn = document.getElementById('btn-banner-align-pali');
+        if (bannerBtn) {
+          bannerBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!isAlignMode) toggleAlignMode();
+          });
+        }
+
+        article.addEventListener('click', (e) => {
+          if (!isAlignMode) return;
+          const targetNode = e.target.closest('p, blockquote, li, h2, h3, h4');
+          if (!targetNode || targetNode.closest('#pali-page-banner') || targetNode.closest('#toc-mobile-wrapper')) return;
+          e.stopPropagation();
+          const txt = (targetNode.textContent || '').trim();
+          toggleAlignMode();
+          if (txt) openReverseLookup(txt, targetNode);
+        });
+      }
+    }
+  })();
+</script>

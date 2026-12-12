@@ -1,0 +1,12 @@
+name = "kinh-dien-tamtang"
+main = "public/_worker.js"
+compatibility_date = "2026-10-23"
+
+[assets]
+directory = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kinhdien-db"
+database_id = "d95461e7-a98b-4f58-9603-eb06307f7f8b"
+

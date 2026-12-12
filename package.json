@@ -1,0 +1,18 @@
+{
+  "name": "kinh-dien-tamtang",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "NODE_OPTIONS=--max_old_space_size=8192 astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "index:db": "node scripts/build-search.js",
+    "deploy": "npx wrangler pages deploy dist --project-name kinh-dien-tamtang"
+  },
+  "dependencies": {
+    "astro": "^4.0.0",
+    "@astrojs/tailwind": "^5.1.0",
+    "tailwindcss": "^3.4.0"
+  }
+}
